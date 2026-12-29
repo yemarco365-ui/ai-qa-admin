@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ai.chathistory.mapper.ChatHistoryMapper">
+    
+    <resultMap type="ChatHistory" id="ChatHistoryResult">
+        <result property="id"           column="id"           />
+        <result property="message"      column="message"      />
+        <result property="messageType"  column="messageType"  />
+        <result property="appId"        column="appId"        />
+        <result property="userId"       column="userId"       />
+        <result property="createTime"   column="createTime"   />
+        <result property="updateTime"   column="updateTime"   />
+        <result property="isDelete"     column="isDelete"     />
+    </resultMap>
+
+    <sql id="selectChatHistoryVo">
+        select id, message, messageType, appId, userId, createTime, updateTime, isDelete 
+        from chat_history
+    </sql>
+
+    <select id="selectChatHistoryList" parameterType="ChatHistoryQuery" resultMap="ChatHistoryResult">
+        <include refid="selectChatHistoryVo"/>
+        <where>  
+            <if test="message != null  and message != ''"> and message like concat('%', #{message}, '%')</if>
+            <if test="messageType != null  and messageType != ''"> and messageType = #{messageType}</if>
+            <if test="appId != null "> and appId = #{appId}</if>
+            <if test="userId != null "> and userId = #{userId}</if>
+            <if test="startTime != null "> and date(createTime) &gt;= #{startTime}</if>
+            <if test="endTime != null "> and date(createTime) &lt;= #{endTime}</if>
+            and isDelete = 0
+        </where>
+        order by createTime desc
+    </select>
+    
+    <select id="selectChatHistoryById" parameterType="Long" resultMap="ChatHistoryResult">
+        <include refid="selectChatHistoryVo"/>
+        where id = #{id} and isDelete = 0
+    </select>
+        
+    <insert id="insertChatHistory" parameterType="ChatHistory" useGeneratedKeys="true" keyProperty="id">
+        insert into chat_history
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="message != null and message != ''">message,</if>
+            <if test="messageType != null and messageType != ''">messageType,</if>
+            <if test="appId != null">appId,</if>
+            <if test="userId != null">userId,</if>
+            <if test="createTime != null">createTime,</if>
+            <if test="updateTime != null">updateTime,</if>
+            <if test="isDelete != null">isDelete,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="message != null and message != ''">#{message},</if>
+            <if test="messageType != null and messageType != ''">#{messageType},</if>
+            <if test="appId != null">#{appId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="isDelete != null">#{isDelete},</if>
+         </trim>
+    </insert>
+
+    <update id="updateChatHistory" parameterType="ChatHistory">
+        update chat_history
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="message != null and message != ''">message = #{message},</if>
+            <if test="messageType != null and messageType != ''">messageType = #{messageType},</if>
+            <if test="appId != null">appId = #{appId},</if>
+            <if test="userId != null">userId = #{userId},</if>
+            <if test="updateTime != null">updateTime = #{updateTime},</if>
+            <if test="isDelete != null">isDelete = #{isDelete},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteChatHistoryById" parameterType="Long">
+        update chat_history set isDelete = 1 where id = #{id}
+    </delete>
+
+    <delete id="deleteChatHistoryByIds" parameterType="String">
+        update chat_history set isDelete = 1 where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="selectChatHistoryCount" parameterType="ChatHistoryQuery" resultType="int">
+        select count(*) from chat_history
+        <where>  
+            <if test="message != null  and message != ''"> and message like concat('%', #{message}, '%')</if>
+            <if test="messageType != null  and messageType != ''"> and messageType = #{messageType}</if>
+            <if test="appId != null "> and appId = #{appId}</if>
+            <if test="userId != null "> and userId = #{userId}</if>
+            <if test="startTime != null "> and date(createTime) &gt;= #{startTime}</if>
+            <if test="endTime != null "> and date(createTime) &lt;= #{endTime}</if>
+            and isDelete = 0
+        </where>
+    </select>
+
+    <select id="selectChatHistoryByTimeRange" resultMap="ChatHistoryResult">
+        <include refid="selectChatHistoryVo"/>
+        where date(createTime) between #{startTime} and #{endTime} and isDelete = 0
+        order by createTime desc
+    </select>
+
+    <!-- 根据会话ID查询对话历史 -->
+    <select id="selectChatHistoryBySessionId" parameterType="Long" resultMap="ChatHistoryResult">
+        <include refid="selectChatHistoryVo"/>
+        where appId = #{appId} and isDelete = 0
+        order by createTime asc
+    </select>
+
+    <!-- 获取所有会话ID列表 -->
+    <select id="selectAllSessionIds" resultType="Long">
+        select distinct appId from chat_history where isDelete = 0 order by appId
+    </select>
+</mapper>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ai.extensions.mapper.WidgetConfigMapper">
+  <resultMap id="WidgetMap" type="com.ai.extensions.domain.WidgetConfig">
+    <result property="enabled" column="enabled" />
+    <result property="domains" column="domains" typeHandler="org.apache.ibatis.type.StringTypeHandler" />
+    <result property="theme" column="theme" />
+    <result property="position" column="position" />
+    <result property="publicKey" column="public_key" />
+  </resultMap>
+
+  <select id="getOne" resultMap="WidgetMap">
+    SELECT enabled, domains, theme, position, public_key
+    FROM ext_widget_config WHERE id=1
+  </select>
+
+  <insert id="upsert" parameterType="com.ai.extensions.domain.WidgetConfig">
+    INSERT INTO ext_widget_config(id, enabled, domains, theme, position, public_key)
+    VALUES(1, #{enabled}, #{domains,jdbcType=LONGVARCHAR}, #{theme}, #{position}, #{publicKey})
+    ON DUPLICATE KEY UPDATE
+      enabled=VALUES(enabled), domains=VALUES(domains), theme=VALUES(theme), position=VALUES(position), public_key=VALUES(public_key)
+  </insert>
+</mapper>
+
+
+

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ai.merchant.mapper.UserMapper">
+    
+    <resultMap type="User" id="UserResult">
+        <result property="id"    column="id"    />
+        <result property="userAccount"    column="userAccount"    />
+        <result property="userPassword"    column="userPassword"    />
+        <result property="userName"    column="userName"    />
+        <result property="userAvatar"    column="userAvatar"    />
+        <result property="userProfile"    column="userProfile"    />
+        <result property="userRole"    column="userRole"    />
+        <result property="editTime"    column="editTime"    />
+        <result property="createTime"    column="createTime"    />
+        <result property="updateTime"    column="updateTime"    />
+        <result property="isDelete"    column="isDelete"    />
+    </resultMap>
+
+    <resultMap id="UserUserResult" type="User" extends="UserResult">
+        <collection property="userList" ofType="User" column="id" select="selectUserList" />
+    </resultMap>
+
+
+    <sql id="selectUserVo">
+        SELECT id, userAccount, userPassword, userName, userAvatar,
+               userProfile, userRole, editTime, createTime, updateTime, isDelete
+        FROM user
+    </sql>
+
+    <!-- 主查询保持不变 -->
+    <select id="selectUserList" parameterType="User" resultMap="UserResult">
+        <include refid="selectUserVo"/>
+        <where>
+            <!-- 默认只查询未删除的记录 -->
+            AND (isDelete = 0 OR isDelete IS NULL)
+            <if test="userAccount != null and userAccount != ''">
+                AND userAccount = #{userAccount}
+            </if>
+            <if test="userName != null and userName != ''">
+                AND userName LIKE CONCAT('%', #{userName}, '%')
+            </if>
+            <if test="userRole != null and userRole != ''">
+                AND userRole = #{userRole}
+            </if>
+            <!-- 时间范围过滤（今日新增统计使用） -->
+            <if test="params != null and params.beginTime != null and params.beginTime != ''">
+                AND createTime &gt;= #{params.beginTime}
+            </if>
+            <if test="params != null and params.endTime != null and params.endTime != ''">
+                AND createTime &lt;= #{params.endTime}
+            </if>
+        </where>
+        ORDER BY createTime DESC
+    </select>
+
+    <!-- 使用正确的resultMap -->
+    <select id="selectUserById" parameterType="Long" resultMap="UserResult">
+        <include refid="selectUserVo"/>
+        WHERE id = #{id}
+    </select>
+
+    <!-- 重命名避免冲突 -->
+    <select id="selectUsersByAccount" resultMap="UserResult">
+        <include refid="selectUserVo"/>
+        WHERE userAccount = #{userAccount}
+    </select>
+
+    <insert id="insertUser" parameterType="User" useGeneratedKeys="true" keyProperty="id">
+        insert into user
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userAccount != null and userAccount != ''">userAccount,</if>
+            <if test="userPassword != null and userPassword != ''">userPassword,</if>
+            <if test="userName != null and userName != ''">userName,</if>
+            <if test="userAvatar != null">userAvatar,</if>
+            <if test="userProfile != null">userProfile,</if>
+            <if test="userRole != null and userRole != ''">userRole,</if>
+            <if test="editTime != null">editTime,</if>
+            <if test="createTime != null">createTime,</if>
+            <if test="updateTime != null">updateTime,</if>
+            <if test="isDelete != null">isDelete,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userAccount != null and userAccount != ''">#{userAccount},</if>
+            <if test="userPassword != null and userPassword != ''">#{userPassword},</if>
+            <if test="userName != null and userName != ''">#{userName},</if>
+            <if test="userAvatar != null">#{userAvatar},</if>
+            <if test="userProfile != null">#{userProfile},</if>
+            <if test="userRole != null and userRole != ''">#{userRole},</if>
+            <if test="editTime != null">#{editTime},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="isDelete != null">#{isDelete},</if>
+         </trim>
+    </insert>
+
+    <update id="updateUser" parameterType="User">
+        update user
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="userAccount != null and userAccount != ''">userAccount = #{userAccount},</if>
+            <if test="userPassword != null and userPassword != ''">userPassword = #{userPassword},</if>
+            <if test="userName != null and userName != ''">userName = #{userName},</if>
+            <if test="userAvatar != null">userAvatar = #{userAvatar},</if>
+            <if test="userProfile != null">userProfile = #{userProfile},</if>
+            <if test="userRole != null and userRole != ''">userRole = #{userRole},</if>
+            <if test="editTime != null">editTime = #{editTime},</if>
+            <if test="createTime != null">createTime = #{createTime},</if>
+            <if test="updateTime != null">updateTime = #{updateTime},</if>
+            <if test="isDelete != null">isDelete = #{isDelete},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteUserById" parameterType="Long">
+        delete from user where id = #{id}
+    </delete>
+
+    <delete id="deleteUserByIds" parameterType="Long">
+        delete from user where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    
+    <delete id="deleteUserByUserAccounts" parameterType="Long">
+        delete from user where userAccount in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            (select userAccount from user where id = #{id})
+        </foreach>
+    </delete>
+
+    <delete id="deleteUserByUserAccount" parameterType="Long">
+        delete from user where userAccount = #{id}
+    </delete>
+
+    <insert id="batchUser">
+        insert into user(userAccount, userPassword, userName, userAvatar, userProfile, userRole, editTime, createTime, updateTime, isDelete) values
+        <foreach item="item" index="index" collection="list" separator=",">
+            ( #{item.userAccount}, #{item.userPassword}, #{item.userName}, #{item.userAvatar}, #{item.userProfile}, #{item.userRole}, #{item.editTime}, #{item.createTime}, #{item.updateTime}, #{item.isDelete})
+        </foreach>
+    </insert>
+</mapper>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ai.extensions.mapper.ToolMapper">
+  <resultMap id="ToolMap" type="com.ai.extensions.domain.Tool">
+    <id property="key" column="key" />
+    <result property="name" column="name" />
+    <result property="version" column="version" />
+    <result property="enabled" column="enabled" />
+    <result property="scopes" column="scopes" typeHandler="org.apache.ibatis.type.StringTypeHandler" />
+  </resultMap>
+
+  <sql id="Base_Column_List">
+    `key`, name, version, scopes, enabled
+  </sql>
+
+  <select id="selectList" resultMap="ToolMap">
+    SELECT <include refid="Base_Column_List"/>
+    FROM ext_tool
+    <where>
+      <if test="keyword != null and keyword != ''">
+        (`key` LIKE CONCAT('%', #{keyword}, '%') OR name LIKE CONCAT('%', #{keyword}, '%'))
+      </if>
+    </where>
+    ORDER BY updated_at DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="count" resultType="int">
+    SELECT COUNT(1) FROM ext_tool
+    <where>
+      <if test="keyword != null and keyword != ''">
+        (`key` LIKE CONCAT('%', #{keyword}, '%') OR name LIKE CONCAT('%', #{keyword}, '%'))
+      </if>
+    </where>
+  </select>
+
+  <insert id="insert" parameterType="com.ai.extensions.domain.Tool">
+    INSERT INTO ext_tool(`key`, name, version, scopes, enabled)
+    VALUES(#{key}, #{name}, #{version}, #{scopes,jdbcType=LONGVARCHAR}, #{enabled})
+  </insert>
+
+  <update id="update" parameterType="com.ai.extensions.domain.Tool">
+    UPDATE ext_tool
+    SET name=#{name}, version=#{version}, scopes=#{scopes,jdbcType=LONGVARCHAR}, enabled=#{enabled}
+    WHERE `key`=#{key}
+  </update>
+
+  <delete id="deleteByKey">
+    DELETE FROM ext_tool WHERE `key`=#{key}
+  </delete>
+</mapper>
+
+
+

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ai.knowledge.mapper.FilesVectorMapper">
+    
+    <resultMap type="FilesVector" id="FilesVectorResult">
+        <result property="id"           column="id"           />
+        <result property="url"          column="url"          />
+        <result property="name"         column="name"         />
+        <result property="fileFormat"   column="FileFormat"   />
+        <result property="userId"       column="userId"       />
+        <result property="content"      column="content"      />
+        <result property="description"  column="description"  />
+        <result property="createTime"   column="createTime"   />
+        <result property="editTime"     column="editTime"     />
+        <result property="updateTime"   column="updateTime"   />
+        <result property="isDelete"     column="isDelete"     />
+    </resultMap>
+
+    <sql id="selectFilesVectorVo">
+        select id, url, name, FileFormat, userId, content, description, createTime, editTime, updateTime, isDelete from files_vector
+    </sql>
+
+    <select id="selectFilesVectorList" parameterType="FilesVector" resultMap="FilesVectorResult">
+        <include refid="selectFilesVectorVo"/>
+        <where>  
+            <if test="name != null  and name != ''"> and name like concat('%', #{name}, '%')</if>
+            <if test="fileFormat != null  and fileFormat != ''"> and FileFormat = #{fileFormat}</if>
+            <if test="userId != null "> and userId = #{userId}</if>
+            and (isDelete = 0 or isDelete is null)
+            <!-- 时间范围过滤（用于今日新增统计） -->
+            <if test="params != null and params.beginTime != null and params.beginTime != ''">
+                and createTime &gt;= #{params.beginTime}
+            </if>
+            <if test="params != null and params.endTime != null and params.endTime != ''">
+                and createTime &lt;= #{params.endTime}
+            </if>
+        </where>
+        order by createTime desc
+    </select>
+    
+    <select id="selectFilesVectorById" parameterType="Long" resultMap="FilesVectorResult">
+        <include refid="selectFilesVectorVo"/>
+        where id = #{id} and (isDelete = 0 or isDelete is null)
+    </select>
+        
+    <insert id="insertFilesVector" parameterType="FilesVector" useGeneratedKeys="true" keyProperty="id">
+        insert into files_vector
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="url != null and url != ''">url,</if>
+            <if test="name != null and name != ''">name,</if>
+            <if test="fileFormat != null">FileFormat,</if>
+            <if test="userId != null">userId,</if>
+            <if test="content != null and content != ''">content,</if>
+            <if test="description != null and description != ''">description,</if>
+            <if test="createTime != null">createTime,</if>
+            <if test="editTime != null">editTime,</if>
+            <if test="updateTime != null">updateTime,</if>
+            <if test="isDelete != null">isDelete,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="url != null and url != ''">#{url},</if>
+            <if test="name != null and name != ''">#{name},</if>
+            <if test="fileFormat != null">#{fileFormat},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="content != null and content != ''">#{content},</if>
+            <if test="description != null and description != ''">#{description},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="editTime != null">#{editTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="isDelete != null">#{isDelete},</if>
+         </trim>
+    </insert>
+
+    <update id="updateFilesVector" parameterType="FilesVector">
+        update files_vector
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="url != null and url != ''">url = #{url},</if>
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="fileFormat != null">FileFormat = #{fileFormat},</if>
+            <if test="userId != null">userId = #{userId},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="createTime != null">createTime = #{createTime},</if>
+            <if test="editTime != null">editTime = #{editTime},</if>
+            <if test="updateTime != null">updateTime = #{updateTime},</if>
+            <if test="isDelete != null">isDelete = #{isDelete},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteFilesVectorById" parameterType="Long">
+        update files_vector set isDelete = 1 where id = #{id}
+    </delete>
+
+    <delete id="deleteFilesVectorByIds" parameterType="String">
+        update files_vector set isDelete = 1 where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="searchFilesVector" parameterType="FilesVector" resultMap="FilesVectorResult">
+        <include refid="selectFilesVectorVo"/>
+        <where>  
+            <if test="name != null and name != ''"> 
+                and (name like concat('%', #{name}, '%') or description like concat('%', #{name}, '%'))
+            </if>
+            <if test="fileFormat != null and fileFormat != ''"> and FileFormat = #{fileFormat}</if>
+            <if test="userId != null"> and userId = #{userId}</if>
+            <if test="content != null and content != ''"> and content like concat('%', #{content}, '%')</if>
+            and (isDelete = 0 or isDelete is null)
+            <!-- 时间范围过滤（用于今日新增统计） -->
+            <if test="params != null and params.beginTime != null and params.beginTime != ''">
+                and createTime &gt;= #{params.beginTime}
+            </if>
+            <if test="params != null and params.endTime != null and params.endTime != ''">
+                and createTime &lt;= #{params.endTime}
+            </if>
+        </where>
+        order by createTime desc
+    </select>
+
+    <select id="getFilesStats" resultType="map">
+        select 
+            FileFormat as fileFormat,
+            count(*) as fileCount,
+            max(createTime) as lastUploadTime
+        from files_vector 
+        where isDelete = 0 or isDelete is null
+        group by FileFormat
+        order by fileCount desc
+    </select>
+</mapper>

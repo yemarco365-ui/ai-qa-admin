@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ai.knowledge.mapper.FilesVectorMapper">
+
+    <resultMap id="FilesVectorResult" type="com.ai.knowledge.domain.FilesVector">
+        <result column="id" property="id" jdbcType="BIGINT"/>
+        <result column="url" property="url" jdbcType="VARCHAR"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="FileFormat" property="fileFormat" jdbcType="VARCHAR"/>
+        <result column="userId" property="userId" jdbcType="BIGINT"/>
+        <result column="content" property="content" jdbcType="LONGVARCHAR"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="createTime" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="editTime" property="editTime" jdbcType="TIMESTAMP"/>
+        <result column="updateTime" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="isDelete" property="isDelete" jdbcType="INTEGER"/>
+        <result column="createBy" property="createBy" jdbcType="VARCHAR"/>
+        <result column="updateBy" property="updateBy" jdbcType="VARCHAR"/>
+        <result column="remark" property="remark" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- 查询单个文件 -->
+    <select id="selectFilesVectorById" parameterType="Long" resultMap="FilesVectorResult">
+        SELECT id, url, name, FileFormat, userId, content, description,
+               createTime, editTime, updateTime, isDelete,
+               createBy, updateBy, remark
+        FROM files_vector
+        WHERE id = #{id}
+    </select>
+
+    <!-- 查询文件列表 -->
+    <select id="selectFilesVectorList" parameterType="FilesVector" resultMap="FilesVectorResult">
+        SELECT id, url, name, FileFormat, userId, content, description,
+               createTime, editTime, updateTime, isDelete,
+               createBy, updateBy, remark
+        FROM files_vector
+        <where>
+            <!-- 默认只查询未删除的记录 -->
+            AND (isDelete = 0 OR isDelete IS NULL)
+            <if test="name != null and name != ''">
+                AND name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="fileFormat != null and fileFormat != ''">
+                AND FileFormat = #{fileFormat}
+            </if>
+            <if test="userId != null">
+                AND userId = #{userId}
+            </if>
+            <if test="isDelete != null">
+                AND isDelete = #{isDelete}
+            </if>
+            <!-- 时间范围过滤（用于今日新增统计） -->
+            <if test="params != null and params.beginTime != null and params.beginTime != ''">
+                AND createTime <![CDATA[>=]]> #{params.beginTime}
+            </if>
+            <if test="params != null and params.endTime != null and params.endTime != ''">
+                AND createTime <![CDATA[<=]]> #{params.endTime}
+            </if>
+        </where>
+        ORDER BY createTime DESC
+    </select>
+
+    <!-- 插入文件 -->
+    <insert id="insertFilesVector" parameterType="FilesVector" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO files_vector
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="url != null">url,</if>
+            <if test="name != null">name,</if>
+            <if test="fileFormat != null">FileFormat,</if>
+            <if test="userId != null">userId,</if>
+            <if test="content != null">content,</if>
+            <if test="description != null">description,</if>
+            <if test="createTime != null">createTime,</if>
+            <if test="editTime != null">editTime,</if>
+            <if test="updateTime != null">updateTime,</if>
+            <if test="isDelete != null">isDelete,</if>
+            <if test="createBy != null">createBy,</if>
+            <if test="updateBy != null">updateBy,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+            <if test="url != null">#{url,jdbcType=VARCHAR},</if>
+            <if test="name != null">#{name,jdbcType=VARCHAR},</if>
+            <if test="fileFormat != null">#{fileFormat,jdbcType=VARCHAR},</if>
+            <if test="userId != null">#{userId,jdbcType=BIGINT},</if>
+            <if test="content != null">#{content,jdbcType=LONGVARCHAR},</if>
+            <if test="description != null">#{description,jdbcType=VARCHAR},</if>
+            <if test="createTime != null">#{createTime,jdbcType=TIMESTAMP},</if>
+            <if test="editTime != null">#{editTime,jdbcType=TIMESTAMP},</if>
+            <if test="updateTime != null">#{updateTime,jdbcType=TIMESTAMP},</if>
+            <if test="isDelete != null">#{isDelete,jdbcType=INTEGER},</if>
+            <if test="createBy != null">#{createBy,jdbcType=VARCHAR},</if>
+            <if test="updateBy != null">#{updateBy,jdbcType=VARCHAR},</if>
+            <if test="remark != null">#{remark,jdbcType=VARCHAR},</if>
+        </trim>
+    </insert>
+
+    <!-- 更新文件 -->
+    <update id="updateFilesVector" parameterType="FilesVector">
+        UPDATE files_vector
+        <set>
+            <if test="url != null">url = #{url,jdbcType=VARCHAR},</if>
+            <if test="name != null">name = #{name,jdbcType=VARCHAR},</if>
+            <if test="fileFormat != null">FileFormat = #{fileFormat,jdbcType=VARCHAR},</if>
+            <if test="userId != null">userId = #{userId,jdbcType=BIGINT},</if>
+            <if test="content != null">content = #{content,jdbcType=LONGVARCHAR},</if>
+            <if test="description != null">description = #{description,jdbcType=VARCHAR},</if>
+            <if test="editTime != null">editTime = #{editTime,jdbcType=TIMESTAMP},</if>
+            <if test="updateTime != null">updateTime = #{updateTime,jdbcType=TIMESTAMP},</if>
+            <if test="isDelete != null">isDelete = #{isDelete,jdbcType=INTEGER},</if>
+            <if test="updateBy != null">updateBy = #{updateBy,jdbcType=VARCHAR},</if>
+            <if test="remark != null">remark = #{remark,jdbcType=VARCHAR},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除单个文件 -->
+    <delete id="deleteFilesVectorById" parameterType="Long">
+        DELETE FROM files_vector WHERE id = #{id}
+    </delete>
+
+    <!-- 批量删除文件 -->
+    <delete id="deleteFilesVectorByIds" parameterType="Long[]">
+        DELETE FROM files_vector WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 搜索文件 -->
+    <select id="searchFilesVector" parameterType="FilesVector" resultMap="FilesVectorResult">
+        SELECT id, url, name, FileFormat, userId, content, description,
+               createTime, editTime, updateTime, isDelete,
+               createBy, updateBy, remark
+        FROM files_vector
+        <where>
+            <if test="name != null and name != ''">
+                AND (name LIKE CONCAT('%', #{name}, '%')
+                OR content LIKE CONCAT('%', #{name}, '%')
+                OR description LIKE CONCAT('%', #{name}, '%'))
+            </if>
+            <if test="fileFormat != null and fileFormat != ''">
+                AND FileFormat = #{fileFormat}
+            </if>
+            <if test="userId != null">
+                AND userId = #{userId}
+            </if>
+            <if test="isDelete != null">
+                AND isDelete = #{isDelete}
+            </if>
+            <!-- 时间范围过滤（用于今日新增统计） -->
+            <if test="params != null and params.beginTime != null and params.beginTime != ''">
+                AND createTime <![CDATA[>=]]> #{params.beginTime}
+            </if>
+            <if test="params != null and params.endTime != null and params.endTime != ''">
+                AND createTime <![CDATA[<=]]> #{params.endTime}
+            </if>
+        </where>
+        ORDER BY createTime DESC
+    </select>
+
+    <!-- 获取文件统计信息 -->
+    <select id="getFilesStats" resultType="java.util.Map">
+        SELECT
+            FileFormat as format,
+            COUNT(*) as count
+        FROM files_vector
+        WHERE isDelete = 0 OR isDelete IS NULL
+        GROUP BY FileFormat
+        ORDER BY count DESC
+    </select>
+
+</mapper>
